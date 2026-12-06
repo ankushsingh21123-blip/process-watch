@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Process Watch - predictive maintenance</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#14213d}
+h1{margin-bottom:.2rem}.sub{color:#667;margin-top:0}
+button{background:#0a7d5c;color:#fff;border:0;padding:.5rem 1rem;border-radius:6px;cursor:pointer;margin:.2rem .2rem .2rem 0}
+pre{background:#f2f6f4;padding:1rem;border-radius:8px;overflow:auto;font-size:.85rem}
+.bar{background:#e4572e;display:inline-block;height:12px;border-radius:2px}
+table{border-collapse:collapse}td{padding:.15rem .5rem;font-size:.82rem}
+</style></head><body>
+<h1>Process Watch</h1>
+<p class="sub">Predictive maintenance demo: streaming sensor readings, z-score anomaly detection, rolling means, least-squares trend forecasting and a 0-100 machine health score. Pure Python, no libraries.</p>
+<button onclick="createDemo()">Create demo machine</button>
+<button onclick="showAnalyze()">Analyze</button>
+<button onclick="showForecast()">Forecast next 5</button>
+<button onclick="pushSpike()">Push anomalous reading (2.4)</button>
+<div id="chart"></div>
+<pre id="out">Results appear here.</pre>
+<script>
+let mid = null;
+const out = (o) => document.getElementById('out').textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2);
+async function api(url, opts){ const r = await fetch(url, opts); return {status: r.status, body: await r.json().catch(()=>({}))}; }
+async function createDemo(){
+  const r = await api('/api/machines', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:'Compressor C-12', sensor:'vibration', sample:true})});
+  mid = r.body.id; out(r);
+}
+async function showAnalyze(){
+  if(!mid) return out('create the demo machine first');
+  const r = await api(`/api/machines/${mid}/analyze`); out(r);
+  if(r.body.rolling_mean_5){
+    const max = Math.max(...r.body.rolling_mean_5);
+    document.getElementById('chart').innerHTML = '<table>' + r.body.rolling_mean_5.map(v =>
+      `<tr><td>${v}</td><td><span class="bar" style="width:${160*v/max}px"></span></td></tr>`).join('') + '</table>';
+  }
+}
+async function showForecast(){ if(!mid) return out('create the demo machine first'); out(await api(`/api/machines/${mid}/forecast?steps=5`)); }
+async function pushSpike(){ if(!mid) return out('create the demo machine first'); out(await api(`/api/machines/${mid}/readings`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({value: 2.4})})); }
+</script></body></html>
