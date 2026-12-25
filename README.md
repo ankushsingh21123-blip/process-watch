@@ -16,7 +16,11 @@ Built as a hands-on AI-for-industrial-processes portfolio piece: the same detect
 ## Implementation
 - `pm/detect.py` - population z-scores, rolling window mean, least-squares linear trend with R-squared and n-step forecast, composite health score (anomaly fraction + downward-trend penalty). Pure Python.
 - SQLite storage via Django ORM; readings stored as a JSON list per machine.
-- 19 tests: unit tests for every statistic and API tests for every endpoint (`python3 -m django test --settings=config.settings`).
+- 21 tests: unit tests for every statistic and API tests for every endpoint (`python3 -m django test --settings=config.settings`).
 
 ## Deploy
 Vercel Python runtime, empty `vercel.json`, SQLite at `DB_PATH=/tmp/db.sqlite3`, migrations run from `config/wsgi.py` on cold start.
+
+## Input and retry behaviour
+
+A reading must be finite and its magnitude cannot exceed 1e150. If another request has already changed the saved history, refresh before retrying the append.

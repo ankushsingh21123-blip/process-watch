@@ -41,6 +41,21 @@ class DetectTests(TestCase):
         self.assertIsNone(detect.health_score([1.0]))
 
 class ApiTests(TestCase):
+
+    def test_validate_readings_before_saving(self):
+        for values in ["123", [True], ["NaN"], ["Infinity"], [10**400]]:
+            r = self.client.post("/api/machines", {"readings": values}, content_type="application/json")
+            self.assertEqual(r.status_code, 400)
+
+    def test_invalid_append_preserves_history(self):
+        created = self.client.post("/api/machines", {"readings": [1, 2]}, content_type="application/json")
+        path = "/api/machines/" + str(created.json()["id"])
+        for value in [False, "NaN", "Infinity", 10**400]:
+            r = self.client.post(path + "/readings", {"value": value}, content_type="application/json")
+            self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.client.get(path).json()["readings"], [1, 2])
+        self.assertEqual(self.client.get(path + "/analyze?threshold=nan").status_code, 400)
+
     def setUp(self):
         self.c = Client()
 
